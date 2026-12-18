@@ -12,6 +12,8 @@ from _harness import Checks, run
 SRC = Path(__file__).resolve().parent.parent / "src" / "lab"
 TASK_SUBPACKAGES = ("ner", "nel", "selection")
 TORCH_MODULES = ("torch", "datasets", "accelerate", "ray", "optuna")
+SHIPPED_DIR = SRC / "ner" / "models" / "lab_ner"
+SHIPPED_IMPORTS = ("torch", "transformers")
 
 
 def imported_modules(path: Path) -> list[str]:
@@ -65,6 +67,21 @@ def main() -> int:
             checks.equal(f"{relative} stays torch-free", torch, [])
 
     checks.check("scanned the source tree", len(files) > 20)
+
+    for path in sorted(SHIPPED_DIR.glob("*.py")):
+        outside = sorted(
+            {
+                module
+                for module in imported_modules(path)
+                if module.partition(".")[0] not in (*SHIPPED_IMPORTS, *sys.stdlib_module_names)
+            }
+        )
+        checks.equal(
+            f"{path.relative_to(SRC)} ships with saved models, so imports only the standard "
+            "library, torch, transformers and its neighbours",
+            outside,
+            [],
+        )
 
     loaded = subprocess.run(
         [

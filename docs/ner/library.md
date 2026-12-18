@@ -134,15 +134,20 @@ build_model(base_model, label2id, id2label, architecture="linear", **architectur
 | `**architecture_kwargs` | — | Forwarded to the chosen architecture, e.g. `dropout=0.2`. |
 
 `"linear"` is the stock `AutoModelForTokenClassification` head. `"crf"` is
-`lab.ner.models.crf.CRFForTokenClassification`: a linear-chain CRF over the window's labelled
+`lab.ner.models.lab_ner.LabNerCRFForTokenClassification`, a transformers model of its own
+(D175): a linear-chain CRF over the window's labelled
 words — each word's first subword, the positions whose label is not `-100` — rather than over
 its tokens, so transitions link one word to the next (D154, D156). It takes `dropout` (`0.1`)
 and `constrain_transitions` (`True`, which excludes the transitions no well-formed BIO sequence
 takes: starting on `I-`, and `O → I-`). Its loss is the chain's negative log-likelihood per
 labelled word, on the scale of a linear model's cross-entropy (D158). It decodes by Viterbi,
-and decoding reads the rows' `labels` for where the chain runs, which prediction rows carry too.
+and decoding reads the rows' `labels` for where the chain runs, which prediction rows carry too,
+or a plain `word_mask` (D182). It is built from its configuration, and the pretrained encoder
+at `base_model` is put in place of the randomly initialised one (D177).
 A callable must return a model whose `forward` accepts `input_ids`/`attention_mask`/`labels`
-and returns an object with `loss` and `logits`.
+and returns an object with `loss` and `logits`. A callable that returns a `PreTrainedModel`
+saves as a folder you can publish, like the builtins; a plain `nn.Module` saves bare weights,
+which only `load_model(architecture=...)` reloads (D184).
 
 ---
 
@@ -239,8 +244,9 @@ train(
 
 `epoch_metrics.parquet` and `training_summary.json` are always written to
 `training_arguments.output_dir`. Without `model_encoding`, a saved directory cannot be loaded
-by `lab.ner.inference` — and a CRF model, which the Trainer saves as a bare state dict, cannot
-be rebuilt at all. `save_model=True` with early stopping requires
+by `lab.ner.inference`. A builtin model is saved with `save_pretrained`, its network code
+included, so `best_model/` can be published as it is, but for a README (D179; see
+[publishing.md](publishing.md)). `save_model=True` with early stopping requires
 `load_best_model_at_end=True`, or the saved weights would be the last epoch's rather than the
 best epoch's; `train` raises rather than letting that through.
 

@@ -67,6 +67,7 @@ def predict_entities(
     include_confusion: bool = False,
     strategy: str | WindowStrategy | None = None,
     pad_to_multiple_of: int | None = 8,
+    use_remote_code: bool = False,
 ) -> InferenceResult:
     """
     Predict entities with the model in `model_dir` and write them to `output_dir`.
@@ -93,11 +94,16 @@ def predict_entities(
     CRF, the mean of its tokens' forward-backward marginals. Where
     two overlapping windows predict the same span, the higher-scoring copy is
     kept.
+    `use_remote_code` runs the network code saved beside the weights rather than the
+    installed one, for a model an older `lab` trained; see
+    `lab.ner.inference.load_model`.
     """
     output_dir = Path(output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    model, tokenizer, description = load_model(model_dir, device=device)
+    model, tokenizer, description = load_model(
+        model_dir, device=device, use_remote_code=use_remote_code
+    )
     encoder = encoder_from_description(
         description["encoding"], tokenizer, strategy=strategy, require_target_label=False
     )
@@ -167,6 +173,7 @@ def predict_entities(
         "n_windows": int(len(rows)),
         "n_predicted_entities": int(len(spans)),
         "min_score": float(min_score),
+        "use_remote_code": use_remote_code,
         "scored_against_gold": metrics is not None,
         "reference": None if reference is None else str(Path(reference).resolve()),
     }

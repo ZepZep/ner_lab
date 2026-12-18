@@ -29,6 +29,7 @@ seconds; that one starts a local Ray instance for its mini-sweep and adds a minu
 | `verify_encoder.py` | `Encoder` construction and encoding, custom strategies, NER-API equivalence |
 | `verify_models.py` | BIO constraint masks, the architecture registry, custom factories, the `max_length` forward-pass check |
 | `verify_chain.py` | the CRF chain against brute-force enumeration of every tag path (log-partition, path score, Viterbi, marginals; 1 and 3 heads, padded and empty chains, constraints on and off, float16), the per-word loss and its gradients, gold-path checks, packing and unpacking |
+| `verify_saving.py` | the builtin CRF, multihead and multihead CRF as transformers models: the files `save_pretrained` writes, `config.json` and `auto_map`, reloading with identical emissions, Viterbi tags and marginals, rebuilt constraint masks, starting weights, `word_mask` decoding, `use_remote_code`, and a load in a process where `lab` cannot be imported |
 | `verify_training.py` | row conversion, right-padding collation, `training_arguments`, the word-level CRF chain (no `O → I` penalty on a split word), and linear + CRF training end to end |
 | `verify_evaluation.py` | span reconstruction, nervaluate scoring, character metrics, entity-weighted character metrics, token metrics |
 | `verify_assessment.py` | `train_model`: fold rotation, both split modes, manifests, aggregation |

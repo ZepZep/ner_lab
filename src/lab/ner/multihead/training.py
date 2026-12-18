@@ -15,13 +15,13 @@ from lab.core.split import split_paths
 from lab.ner.encoding.encoder import WindowStrategy, encode_partition
 from lab.ner.encoding.overlaps import OverlapPolicy
 from lab.ner.models.capacity import check_max_length
+from lab.ner.multihead.building import MODEL_BUILDERS
 from lab.ner.multihead.encoding import (
     MultiHeadEncoder,
     describe_multihead_encoder,
     entity_labels_from_partitions,
 )
 from lab.ner.multihead.loading import (
-    MODEL_CLASSES,
     MultiHeadArchitecture,
     chain_settings,
     multihead_model_encoding,
@@ -299,7 +299,7 @@ def _train_fold(
 
     set_seed(training_arguments.seed)
 
-    model = MODEL_CLASSES[recorded_architecture(architecture)](
+    model = MODEL_BUILDERS[recorded_architecture(architecture)](
         base_model=base_model,
         entity_labels=encoder.entity_labels,
         dropout=dropout,
@@ -340,7 +340,7 @@ def _train_fold(
             encoder=encoder,
             base_model=base_model,
             dropout=dropout,
-            backbone_config=model.config,
+            backbone_config=model.config.backbone_config,
             architecture=architecture,
             constrain_transitions=constrain_transitions,
         ),

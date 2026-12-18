@@ -46,6 +46,7 @@ runs the members over new documents and applies it.
 | `pattern`, `encoding` | `"*.txt"`, `"utf-8"` | Used when `validation` is a directory. |
 | `min_overlap_percentage` | `40.0` | Character overlap a predicted span needs to count as partial. |
 | `batch_size`, `device`, `pad_to_multiple_of` | `16`, `"auto"`, `8` | How the members run. |
+| `use_remote_code` | `False` | Run every member on the network code saved beside its weights, as for `predict_entities`; a linear member has none and runs as usual. |
 
 **Returns** an `EnsembleFit` with `ensemble`, `metrics`, `trials`, `manifest` and `paths`.
 
@@ -62,7 +63,7 @@ validation documents; if it did, it will look better than it is and be weighted 
 | `reference` | `None` | Gold to score against, as for `predict_entities`. |
 | `min_score` | `0.0` | Drop predicted entities below this score. |
 | `min_overlap_percentage` | `40.0` | As above. |
-| `pattern`, `encoding`, `batch_size`, `device`, `pad_to_multiple_of` | | As for `predict_entities`. |
+| `pattern`, `encoding`, `batch_size`, `device`, `pad_to_multiple_of`, `use_remote_code` | | As for `predict_entities`. |
 
 **Returns** an `EnsembleInference` with `spans`, `metrics`, `manifest` and `paths`.
 

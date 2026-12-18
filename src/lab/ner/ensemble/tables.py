@@ -28,6 +28,7 @@ def predict_word_tables(
     batch_size: int = 16,
     device: str = "auto",
     pad_to_multiple_of: int | None = 8,
+    use_remote_code: bool = False,
 ) -> list[pd.DataFrame]:
     """
     Every member's word table over `corpus`, one member in memory at a time.
@@ -46,6 +47,7 @@ def predict_word_tables(
                 batch_size=batch_size,
                 device=device,
                 pad_to_multiple_of=pad_to_multiple_of,
+                use_remote_code=use_remote_code,
             )
         )
         release_accelerator_memory()
@@ -59,15 +61,19 @@ def predict_word_table(
     batch_size: int = 16,
     device: str = "auto",
     pad_to_multiple_of: int | None = 8,
+    use_remote_code: bool = False,
 ) -> pd.DataFrame:
     """
     One saved model's word table over `corpus`.
 
     Tags and probabilities come from `predict_tag_probabilities`: a linear model's
     argmax and softmax, a CRF's Viterbi path and forward-backward marginals — and
-    that path is not always the per-word argmax of those marginals.
+    that path is not always the per-word argmax of those marginals. `use_remote_code`
+    is `lab.ner.inference.load_model`'s.
     """
-    model, tokenizer, description = load_model(model_dir, device=device)
+    model, tokenizer, description = load_model(
+        model_dir, device=device, use_remote_code=use_remote_code
+    )
     encoder = encoder_from_description(
         description["encoding"], tokenizer, require_target_label=False
     )

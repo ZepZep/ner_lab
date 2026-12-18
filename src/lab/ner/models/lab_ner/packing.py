@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import torch
 
-from lab.ner.encoding.rows import IGNORE_INDEX
+IGNORE_INDEX = -100
 
 
 @dataclass(frozen=True)
@@ -42,7 +42,8 @@ def pack_chains(emissions: torch.Tensor, labels: torch.Tensor | None) -> PackedC
         raise ValueError(
             "A CRF runs over the window's labelled words, which labels mark: pass the "
             f"rows' labels, {IGNORE_INDEX} everywhere but each word's first subword, as the "
-            "encoder builds them for prediction too."
+            "encoder builds them for prediction too, or a word_mask, true at each word's "
+            "first token."
         )
 
     if labels.shape != emissions.shape[:-1]:

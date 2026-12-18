@@ -239,14 +239,13 @@ def verify_single_member_equivalence(checks: Checks) -> None:
 def verify_crf_marginals(checks: Checks) -> None:
     import torch
 
-    from lab.ner.models.chain import ConstrainedChain
-    from lab.ner.models.crf import CRFForTokenClassification
+    from lab.ner.models.lab_ner import LabNerCRFForTokenClassification
+    from lab.ner.models.lab_ner.chain import ConstrainedChain
 
     torch.manual_seed(0)
 
-    crf = CRFForTokenClassification.__new__(CRFForTokenClassification)
+    crf = LabNerCRFForTokenClassification.__new__(LabNerCRFForTokenClassification)
     torch.nn.Module.__init__(crf)
-    crf.ignore_index = -100
     crf.chain = ConstrainedChain({0: "O", 1: "B-D", 2: "I-D"})
 
     emissions = torch.randn(2, 6, 3)
@@ -542,6 +541,20 @@ def verify_end_to_end(checks: Checks) -> None:
     checks.check("gold input is scored", predicted.metrics is not None and "char_f1" in predicted.metrics)
     checks.equal("the manifest carries the ensemble", predicted.manifest["ensemble"], weighted.ensemble)
     checks.equal("predictions are the span table plus a score", list(predicted.spans.columns), SCORED_SPAN_COLUMNS)
+
+    remote = predict_ensemble(
+        ensemble_dir=weighted.output_dir,
+        documents=documents,
+        output_dir=root / "weighted_remote_predictions",
+        device="cpu",
+        batch_size=4,
+        use_remote_code=True,
+    )
+
+    checks.check(
+        "use_remote_code predicts alike with a linear and a CRF member",
+        remote.spans.equals(predicted.spans),
+    )
 
     moved = root / "linear_copy"
     shutil.copytree(linear_dir, moved)

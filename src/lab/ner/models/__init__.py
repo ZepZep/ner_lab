@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from lab.ner.models.bio import (
+from lab.ner.models.capacity import check_max_length
+from lab.ner.models.lab_ner.bio import (
     bio_constraint_masks,
     bio_entity,
     is_inside_label,
     normalize_id2label,
     normalize_label2id,
 )
-from lab.ner.models.capacity import check_max_length
 from lab.ner.models.registry import (
     BUILTIN_ARCHITECTURES,
     Architecture,

@@ -250,9 +250,9 @@ def verify_collation(checks: Checks, tokenizer) -> None:
 def verify_model(checks: Checks, base_model: Path) -> None:
     import torch
 
-    from lab.ner.multihead import MultiHeadForTokenClassification, head_balanced_loss
+    from lab.ner.multihead import build_multihead_model, head_balanced_loss
 
-    model = MultiHeadForTokenClassification(str(base_model), LABELS)
+    model = build_multihead_model(str(base_model), LABELS)
     input_ids = torch.randint(100, 1000, (2, 12))
     output = model(input_ids=input_ids, attention_mask=torch.ones_like(input_ids))
 
@@ -338,23 +338,10 @@ def verify_training_and_inference(checks: Checks, root: Path, base_model: Path) 
     checks.check("the backbone config is recorded", "model_type" in description["backbone_config"])
     checks.check("the model comes back in eval mode", not model.training)
 
-    reordered = root / "reordered"
-    reordered.mkdir()
+    config = json.loads((model_dir / "config.json").read_text(encoding="utf-8"))
 
-    for path in model_dir.iterdir():
-        (reordered / path.name).write_bytes(path.read_bytes())
-
-    encoding = json.loads((reordered / "encoding.json").read_text(encoding="utf-8"))
-    encoding["encoding"]["entity_labels"] = list(reversed(LABELS))
-    (reordered / "encoding.json").write_text(json.dumps(encoding), encoding="utf-8")
-
-    checks.raises(
-        "weights under a reordered catalogue refuse to load",
-        ValueError,
-        load_multihead_model,
-        reordered,
-        match="different head catalogue",
-    )
+    checks.equal("config.json carries the head catalogue", config["entity_labels"], LABELS)
+    checks.equal("and names the multihead model_type", config["model_type"], "lab_ner_multihead")
 
     corpus = multitype_corpus(6)
     predicted = predict_multihead(
@@ -385,12 +372,12 @@ def verify_training_and_inference(checks: Checks, root: Path, base_model: Path) 
 def verify_crf_model(checks: Checks, base_model: Path) -> None:
     import torch
 
-    from lab.ner.models.packing import pack_chains
-    from lab.ner.multihead import MultiHeadCRFForTokenClassification
+    from lab.ner.models.lab_ner.packing import pack_chains
+    from lab.ner.multihead import build_multihead_crf_model
     from lab.ner.training import CRFTrainer, resolve_trainer_class
 
     torch.manual_seed(0)
-    model = MultiHeadCRFForTokenClassification(str(base_model), LABELS)
+    model = build_multihead_crf_model(str(base_model), LABELS)
     input_ids = torch.randint(100, 1000, (2, 8))
     labels = torch.full((2, 8, 2), -100)
     labels[0, [1, 2, 4], 0] = torch.tensor([1, 2, 0])
@@ -438,7 +425,8 @@ def verify_crf_training_and_inference(checks: Checks, root: Path, base_model: Pa
     from lab.core import prepare_dataset, write_corpus
     from lab.ner.inference.prediction import predict_tag_probabilities
     from lab.ner.multihead import (
-        MultiHeadCRFForTokenClassification,
+        LabNerMultiHeadCRFForTokenClassification,
+        build_multihead_crf_model,
         load_multihead_model,
         multihead_encoder_from_description,
         predict_multihead,
@@ -489,7 +477,7 @@ def verify_crf_training_and_inference(checks: Checks, root: Path, base_model: Pa
         description["model"]["architecture"],
         "multihead_crf",
     )
-    checks.check("it loads back as a multihead CRF", isinstance(model, MultiHeadCRFForTokenClassification))
+    checks.check("it loads back as a multihead CRF", isinstance(model, LabNerMultiHeadCRFForTokenClassification))
     checks.equal(
         "constraints are on by default and recorded",
         (description["model"]["constrain_transitions"], model.chain.constrain_transitions),
@@ -507,9 +495,14 @@ def verify_crf_training_and_inference(checks: Checks, root: Path, base_model: Pa
         match="multihead CRF only",
     )
 
-    unconstrained = MultiHeadCRFForTokenClassification(
-        str(base_model), LABELS, constrain_transitions=False
+    remote_model, _, _ = load_multihead_model(model_dir, device="cpu", use_remote_code=True)
+
+    checks.check(
+        "use_remote_code loads the multihead CRF on its saved code",
+        type(remote_model).__module__.startswith("transformers_modules"),
     )
+
+    unconstrained = build_multihead_crf_model(str(base_model), LABELS, constrain_transitions=False)
     checks.check(
         "constrain_transitions=False reaches every head's chain",
         not unconstrained.chain.invalid_transitions.any(),
