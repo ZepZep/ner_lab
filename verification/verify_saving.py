@@ -306,12 +306,33 @@ def verify_linear(checks: Checks) -> None:
         )
 
 
+def verify_old_folder(checks: Checks) -> None:
+    from lab.ner.inference.loading import load_model
+
+    with tempfile.TemporaryDirectory() as tmp:
+        old = Path(tmp)
+        (old / "model.safetensors").write_bytes(b"")
+        (old / "encoding.json").write_text(
+            json.dumps({"model": {"architecture": "crf", "base_model": "x"}, "encoding": {}}),
+            encoding="utf-8",
+        )
+
+        checks.raises(
+            "a CRF folder an older lab saved raises saying so",
+            FileNotFoundError,
+            load_model,
+            old,
+            match="saved by a lab older than D175",
+        )
+
+
 def main() -> int:
     checks = Checks("saving")
 
     verify_crf(checks)
     verify_multihead(checks)
     verify_linear(checks)
+    verify_old_folder(checks)
 
     return checks.report()
 

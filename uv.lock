@@ -1525,6 +1525,10 @@ ner = [
     { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "torch" },
 ]
+selection = [
+    { name = "scikit-learn" },
+    { name = "torch" },
+]
 torch = [
     { name = "torch" },
 ]
@@ -1537,9 +1541,10 @@ requires-dist = [
     { name = "faiss-cpu", marker = "(platform_machine != 'x86_64' and extra == 'nel') or (sys_platform != 'linux' and extra == 'nel')", specifier = ">=1.14.3" },
     { name = "faiss-gpu", marker = "platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'nel'", specifier = ">=1.14.3" },
     { name = "icu4py", specifier = ">=1.2.0" },
-    { name = "lab", extras = ["ner", "nel"], marker = "extra == 'all'" },
+    { name = "lab", extras = ["ner", "nel", "selection"], marker = "extra == 'all'" },
     { name = "lab", extras = ["torch"], marker = "extra == 'nel'" },
     { name = "lab", extras = ["torch"], marker = "extra == 'ner'" },
+    { name = "lab", extras = ["torch"], marker = "extra == 'selection'" },
     { name = "matplotlib", marker = "extra == 'ner'", specifier = ">=3.8" },
     { name = "nervaluate", specifier = ">=0.2.0" },
     { name = "networkx", marker = "extra == 'nel'", specifier = ">=3.1" },
@@ -1555,13 +1560,14 @@ requires-dist = [
     { name = "ray", extras = ["tune"], marker = "extra == 'ner'", specifier = ">=2.56.1" },
     { name = "regex" },
     { name = "scikit-learn", marker = "extra == 'nel'", specifier = ">=1.3" },
+    { name = "scikit-learn", marker = "extra == 'selection'", specifier = ">=1.3" },
     { name = "scipy", marker = "extra == 'ner'", specifier = ">=1.11" },
     { name = "sentence-transformers", marker = "extra == 'nel'", specifier = ">=3.0" },
     { name = "torch", marker = "extra == 'torch'", specifier = "==2.10.0" },
     { name = "tqdm", marker = "extra == 'nel'", specifier = ">=4.66" },
     { name = "transformers" },
 ]
-provides-extras = ["torch", "ner", "nel", "all"]
+provides-extras = ["torch", "ner", "nel", "selection", "all"]
 
 [[package]]
 name = "mako"

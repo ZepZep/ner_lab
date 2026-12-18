@@ -59,11 +59,20 @@ def load_pretrained_model(model_dir: str | Path, use_remote_code: bool = False):
 
     The model class is the one `config.json` names. A model that carries no code of
     its own, such as the linear one, runs on the installed transformers either way, so
-    an ensemble can mix it with CRF members under one `use_remote_code`.
+    an ensemble can mix it with CRF members under one `use_remote_code`. A folder with
+    no `config.json` is a CRF or multihead model an older `lab` saved, and raises saying
+    so.
     """
-    auto_map = json.loads((Path(model_dir) / "config.json").read_text(encoding="utf-8")).get(
-        "auto_map", {}
-    )
+    config_path = Path(model_dir) / "config.json"
+
+    if not config_path.exists():
+        raise FileNotFoundError(
+            f"{model_dir} has no config.json: it is a CRF or multihead model saved by a lab "
+            "older than D175, which kept only bare weights. Load it with the lab version that "
+            "trained it, or convert it to the current format, which needs no retraining."
+        )
+
+    auto_map = json.loads(config_path.read_text(encoding="utf-8")).get("auto_map", {})
 
     if not use_remote_code or MODEL_AUTO_CLASS not in auto_map:
         return AutoModelForTokenClassification.from_pretrained(model_dir, dtype=torch.float32)
