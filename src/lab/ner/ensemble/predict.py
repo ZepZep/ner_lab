@@ -61,6 +61,7 @@ def predict_ensemble(
     min_score: float = 0.0,
     min_overlap_percentage: float = 40.0,
     pad_to_multiple_of: int | None = 8,
+    use_remote_code: bool = False,
 ) -> EnsembleInference:
     """
     Predict entities with the ensemble `fit_ensemble` wrote to `ensemble_dir`.
@@ -74,7 +75,7 @@ def predict_ensemble(
     table as `predictions.tsv` and `predictions.parquet`, and with gold, the gold
     and its span and character metrics. Token diagnostics are not computed, since
     the members do not share token rows. A span's score is the mean combined
-    probability of the tags its words took.
+    probability of the tags its words took. `use_remote_code` is `fit_ensemble`'s.
     """
     output_dir = Path(output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -91,6 +92,7 @@ def predict_ensemble(
         batch_size=batch_size,
         device=device,
         pad_to_multiple_of=pad_to_multiple_of,
+        use_remote_code=use_remote_code,
     )
     word_votes = align_votes(tables)
 
@@ -132,6 +134,7 @@ def predict_ensemble(
         "n_words": int(len(word_votes.words)),
         "n_predicted_entities": int(len(spans)),
         "min_score": float(min_score),
+        "use_remote_code": use_remote_code,
         "scored_against_gold": metrics is not None,
         "reference": None if reference is None else str(Path(reference).resolve()),
     }

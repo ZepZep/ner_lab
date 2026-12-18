@@ -25,9 +25,9 @@ from lab.ner.hpo.sweep import (
 from lab.ner.hpo.trials import optional_int
 from lab.ner.hpo.variants import EncodedVariant
 from lab.ner.hpo.winner import FINAL_TRAIN_DIRNAME, winner_training_arguments
+from lab.ner.multihead.building import MODEL_BUILDERS
 from lab.ner.multihead.encoding import MultiHeadEncoder
 from lab.ner.multihead.loading import (
-    MODEL_CLASSES,
     MultiHeadArchitecture,
     chain_settings,
     recorded_architecture,
@@ -82,7 +82,7 @@ def search_multihead(
     `winner.yaml` is a ready-to-run `ner.train_multihead` config pointed at
     `<output_dir>/final_train`, with the head catalogue written out in full.
     """
-    model_class = MODEL_CLASSES[recorded_architecture(architecture)]
+    build_multihead = MODEL_BUILDERS[recorded_architecture(architecture)]
     model_settings = chain_settings(architecture, constrain_transitions)
     sweep_start = time.monotonic()
 
@@ -105,7 +105,7 @@ def search_multihead(
     check_variant_lengths(
         variants=setup.variants,
         build_for=partial(
-            model_class, entity_labels=entity_labels, dropout=dropout, **model_settings
+            build_multihead, entity_labels=entity_labels, dropout=dropout, **model_settings
         ),
         report=report,
     )
@@ -221,7 +221,7 @@ def encode_multihead_variants(
     The `encode_variants` counterpart: each variant builds a multihead model of
     `architecture` over its base model and scores per head with span metrics only.
     """
-    model_class = MODEL_CLASSES[recorded_architecture(architecture)]
+    build_multihead = MODEL_BUILDERS[recorded_architecture(architecture)]
     model_settings = chain_settings(architecture, constrain_transitions)
     tokenizers: dict[str, Any] = {}
     encoded: dict[str, EncodedVariant] = {}
@@ -253,7 +253,7 @@ def encode_multihead_variants(
             train_rows=encode_partition(encoder, partitions["train"]),
             validation_rows=validation_rows,
             build_model=partial(
-                model_class,
+                build_multihead,
                 base_model=base_model,
                 entity_labels=entity_labels,
                 dropout=dropout,

@@ -5,7 +5,7 @@ from __future__ import annotations
 import torch
 import torch.nn as nn
 
-from lab.ner.models.bio import bio_constraint_masks, normalize_id2label
+from .bio import bio_constraint_masks, normalize_id2label
 
 INITIAL_SCORE_RANGE = 0.1
 
@@ -23,8 +23,8 @@ class ConstrainedChain(nn.Module):
     `constrain_transitions=False` every transition is allowed.
 
     The constraint masks are buffers that are not saved: they follow from `id2label`,
-    so a loaded model rebuilds them. Scores start uniform in ±0.1, as `pytorch-crf`
-    started them. Everything is computed in float32 with autocast off, whatever the
+    so `reset_parameters` rebuilds them whenever a loaded model is materialised. Scores
+    start uniform in ±0.1, as `pytorch-crf` started them. Everything is computed in float32 with autocast off, whatever the
     emissions' dtype.
     """
 
@@ -36,26 +36,38 @@ class ConstrainedChain(nn.Module):
     ) -> None:
         super().__init__()
 
-        id2label = normalize_id2label(id2label)
-        num_tags = len(id2label)
-        invalid_start, invalid_transitions = bio_constraint_masks(id2label)
-
-        if not constrain_transitions:
-            invalid_start = [False] * num_tags
-            invalid_transitions = [[False] * num_tags for _ in range(num_tags)]
-
+        self.id2label = normalize_id2label(id2label)
         self.num_heads = num_heads
-        self.num_tags = num_tags
+        self.num_tags = len(self.id2label)
         self.constrain_transitions = constrain_transitions
+
+        invalid_start, invalid_transitions = self._constraint_masks()
 
         self.register_buffer("invalid_start", torch.tensor(invalid_start), persistent=False)
         self.register_buffer(
             "invalid_transitions", torch.tensor(invalid_transitions), persistent=False
         )
 
-        self.start_transitions = nn.Parameter(_initial_scores(num_heads, num_tags))
-        self.transitions = nn.Parameter(_initial_scores(num_heads, num_tags, num_tags))
-        self.end_transitions = nn.Parameter(_initial_scores(num_heads, num_tags))
+        self.start_transitions = nn.Parameter(_initial_scores(num_heads, self.num_tags))
+        self.transitions = nn.Parameter(_initial_scores(num_heads, self.num_tags, self.num_tags))
+        self.end_transitions = nn.Parameter(_initial_scores(num_heads, self.num_tags))
+
+    def reset_parameters(self) -> None:
+        """
+        Draw the scores uniform in ±0.1 again, and rebuild the constraint masks.
+
+        transformers calls it through the model's weight initialisation, which skips
+        scores that were loaded from a checkpoint; the masks, never saved, are always
+        rebuilt.
+        """
+        invalid_start, invalid_transitions = self._constraint_masks()
+        device = self.invalid_start.device
+
+        self.invalid_start.copy_(torch.tensor(invalid_start, device=device))
+        self.invalid_transitions.copy_(torch.tensor(invalid_transitions, device=device))
+
+        for scores in (self.start_transitions, self.transitions, self.end_transitions):
+            nn.init.uniform_(scores, -INITIAL_SCORE_RANGE, INITIAL_SCORE_RANGE)
 
     def loss(self, emissions: torch.Tensor, tags: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
         """
@@ -192,6 +204,12 @@ class ConstrainedChain(nn.Module):
                 beta = torch.where(mask[:, step, :, None], stepped, beta)
 
         return torch.stack(marginals[::-1], dim=1)
+
+    def _constraint_masks(self) -> tuple[list[bool], list[list[bool]]]:
+        if self.constrain_transitions:
+            return bio_constraint_masks(self.id2label)
+
+        return [False] * self.num_tags, [[False] * self.num_tags for _ in range(self.num_tags)]
 
     def _potentials(self) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         start = self.start_transitions.float().masked_fill(self.invalid_start, -torch.inf)

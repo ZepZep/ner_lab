@@ -61,7 +61,7 @@ def is_excluded(path: tuple[int, ...]) -> bool:
 def random_chain(num_heads: int, constrained: bool = True):
     import torch
 
-    from lab.ner.models.chain import ConstrainedChain
+    from lab.ner.models.lab_ner.chain import ConstrainedChain
 
     chain = ConstrainedChain(ID2LABEL, num_heads=num_heads, constrain_transitions=constrained)
 
@@ -262,7 +262,7 @@ def verify_gold_checks(checks: Checks) -> None:
 def verify_packing(checks: Checks) -> None:
     import torch
 
-    from lab.ner.models.packing import pack_chains, unpack_chains
+    from lab.ner.models.lab_ner.packing import pack_chains, unpack_chains
 
     labels = torch.tensor(
         [

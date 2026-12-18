@@ -30,7 +30,14 @@ from Fernando Gallego's `feat/selection-&-analysis`: `selection.encode_documents
 entities a corpus already carries), combined by truncated Borda count. The branch's
 model-based selectors (`uncertainty`, `uncertainty-facility`, PATRON, DEUCE) are not ported:
 they wait until `lab` produces a document-level uncertainty itself.
-Verification stands at 1,501 checks across sixteen scripts, all passing, plus one deliberate
+The builtin CRF, multihead and multihead CRF became standard transformers models on
+2026-12-18 (D175–D184): each has its own configuration and saves with `save_pretrained`,
+its network code copied beside its weights from `ner/models/lab_ner/`, so a training run's
+`best_model/` is publishable as it is, but for a README, and loads without `lab`
+(`trust_remote_code=True`). `lab` loads every builtin model with
+`AutoModelForTokenClassification`; `use_remote_code` runs a folder's own copy of the code.
+CRF and multihead checkpoints saved before load with an older `lab`.
+Verification stands at 1,549 checks across seventeen scripts, all passing, plus one deliberate
 skip — the NER-API equivalence no longer applies to byte-level tokenizers, whose token
 offsets `tokenize_document` trims and NER-API's `DataLoader` does not, and for the others it
 no longer compares the word-dependent `labels` and `word_ids` (D114); see

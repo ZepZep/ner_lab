@@ -11,6 +11,7 @@ by `lab[ner]`.
 | [search-hyperparameters.md](search-hyperparameters.md) | `search_hyperparameters`: the Ray Tune + Optuna sweep and its search space |
 | [predict-entities.md](predict-entities.md) | `predict_entities`: inference with a saved model, and scoring it |
 | [multihead.md](multihead.md) | `train_multihead`, `search_multihead` and `predict_multihead`: one Transformer with a head per entity type |
+| [publishing.md](publishing.md) | The saved model folder: publishing it, `use_remote_code`, and using a model without `lab` |
 | [ensemble.md](ensemble.md) | `fit_ensemble` and `predict_ensemble`: combining saved models by word-level voting |
 | [analyze-predictions.md](analyze-predictions.md) | `analyze_predictions`: what a model's errors are, where they fall against training exposure, with intervals and figures |
 | [library.md](library.md) | The pieces the orchestrators are built from: `Encoder`, `build_model`, `training_arguments`, `train`, the metrics builders |

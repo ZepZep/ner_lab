@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
-from lab.ner.multihead.crf import MultiHeadCRFForTokenClassification
+from lab.ner.models.lab_ner import (
+    LabNerMultiHeadCRFForTokenClassification,
+    LabNerMultiHeadForTokenClassification,
+    head_balanced_loss,
+)
+from lab.ner.multihead.building import build_multihead_crf_model, build_multihead_model
 from lab.ner.multihead.encoding import (
     MultiHeadEncoder,
     describe_multihead_encoder,
@@ -12,7 +17,6 @@ from lab.ner.multihead.encoding import (
     validate_entity_labels,
 )
 from lab.ner.multihead.loading import load_multihead_model, multihead_model_encoding
-from lab.ner.multihead.model import MultiHeadForTokenClassification, head_balanced_loss
 from lab.ner.multihead.predict import predict_multihead
 from lab.ner.multihead.scoring import (
     build_multihead_compute_metrics,
@@ -27,10 +31,12 @@ from lab.ner.multihead.search import encode_multihead_variants, search_multihead
 from lab.ner.multihead.training import train_multihead
 
 __all__ = [
-    "MultiHeadCRFForTokenClassification",
+    "LabNerMultiHeadCRFForTokenClassification",
+    "LabNerMultiHeadForTokenClassification",
     "MultiHeadEncoder",
-    "MultiHeadForTokenClassification",
     "build_multihead_compute_metrics",
+    "build_multihead_crf_model",
+    "build_multihead_model",
     "describe_multihead_encoder",
     "encode_multihead_variants",
     "entity_labels_from_partitions",

@@ -6,9 +6,10 @@ from collections.abc import Callable
 from typing import Any
 
 import torch
-from transformers import AutoModelForTokenClassification
+from transformers import AutoModel, AutoModelForTokenClassification
 
-from lab.ner.models.bio import normalize_id2label, normalize_label2id
+from lab.ner.models.lab_ner import LabNerCRFConfig, LabNerCRFForTokenClassification
+from lab.ner.models.lab_ner.bio import normalize_id2label, normalize_label2id
 
 Architecture = Callable[..., Any]
 
@@ -46,9 +47,7 @@ def build_model(
         )
 
     if architecture == "crf":
-        from lab.ner.models.crf import CRFForTokenClassification
-
-        return CRFForTokenClassification(base_model, label2id, id2label, **architecture_kwargs)
+        return build_crf_model(base_model, label2id, id2label, **architecture_kwargs)
 
     return build_linear_model(base_model, label2id, id2label, **architecture_kwargs)
 
@@ -71,6 +70,41 @@ def build_linear_model(base_model: str, label2id: dict, id2label: dict, **kwargs
         id2label=normalize_id2label(id2label),
         **kwargs,
     )
+
+
+def build_crf_model(
+    base_model: str,
+    label2id: dict,
+    id2label: dict,
+    dropout: float = 0.1,
+    constrain_transitions: bool = True,
+) -> LabNerCRFForTokenClassification:
+    """
+    A pretrained encoder with a linear emission layer and a CRF over BIO tags, to train.
+
+    The model is built from its configuration, then the pretrained encoder at
+    `base_model` takes the place of the randomly initialised one, so it trains from
+    the checkpoint's weights while saving and loading stay transformers' own. The
+    encoder loads in float32, as `build_linear_model` explains.
+    """
+    backbone = load_backbone(base_model)
+    config = LabNerCRFConfig(
+        backbone_config=backbone.config,
+        label2id=normalize_label2id(label2id),
+        id2label=normalize_id2label(id2label),
+        classifier_dropout=dropout,
+        constrain_transitions=constrain_transitions,
+    )
+
+    model = LabNerCRFForTokenClassification(config)
+    model.backbone = backbone
+
+    return model
+
+
+def load_backbone(base_model: str):
+    """The pretrained encoder at `base_model`, without a head, in float32."""
+    return AutoModel.from_pretrained(base_model, dtype=torch.float32)
 
 
 def architecture_name(architecture: str | Architecture) -> str:

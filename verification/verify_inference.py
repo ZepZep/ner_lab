@@ -544,6 +544,18 @@ def verify_end_to_end(checks: Checks) -> None:
     crf_model_dir = train_saved_model(root / "crf", "crf")
 
     checks.check("a CRF run saves weights too", (crf_model_dir / "encoding.json").exists())
+    checks.check(
+        "a trained CRF's best_model is publishable: config, weights, tokenizer and network code",
+        {
+            "config.json",
+            "model.safetensors",
+            "tokenizer_config.json",
+            "configuration_lab_ner.py",
+            "modeling_crf.py",
+            "chain.py",
+        }
+        <= {path.name for path in crf_model_dir.iterdir()},
+    )
 
     crf_model, _, crf_description = load_model(crf_model_dir, device="cpu")
 
@@ -561,6 +573,21 @@ def verify_end_to_end(checks: Checks) -> None:
 
     checks.check("a CRF model predicts through Viterbi decoding", crf.paths["predictions"].exists())
     checks.check("and is scored like a linear one", crf.metrics is not None)
+
+    remote = predict_entities(
+        model_dir=crf_model_dir,
+        documents=gold_corpus,
+        output_dir=root / "crf_remote_inference",
+        device="cpu",
+        batch_size=4,
+        use_remote_code=True,
+    )
+
+    checks.check(
+        "use_remote_code predicts the same spans on the saved copy of the code",
+        remote.spans.equals(crf.spans),
+    )
+    checks.equal("and the manifest records it", remote.manifest["use_remote_code"], True)
 
     shared.cleanup()
 

@@ -32,6 +32,7 @@ EPOCH_METRICS_FILENAME = "epoch_metrics.parquet"
 SUMMARY_FILENAME = "training_summary.json"
 BEST_MODEL_DIRNAME = "best_model"
 MODEL_ENCODING_FILENAME = "encoding.json"
+DECISION_LOGIT = 10000.0
 
 
 @dataclass
@@ -65,8 +66,6 @@ class CRFTrainer(Trainer):
         prediction_loss_only: bool,
         ignore_keys: list[str] | None = None,
     ) -> tuple[torch.Tensor | None, torch.Tensor | None, torch.Tensor | None]:
-        from lab.ner.models.crf import tags_to_logits
-
         has_labels = "labels" in inputs
         inputs = self._prepare_inputs(inputs)
         labels = inputs.get("labels")
@@ -105,8 +104,6 @@ class MarginalCRFTrainer(CRFTrainer):
         prediction_loss_only: bool,
         ignore_keys: list[str] | None = None,
     ) -> tuple[torch.Tensor | None, torch.Tensor | None, torch.Tensor | None]:
-        from lab.ner.models.crf import tags_to_logits
-
         has_labels = "labels" in inputs
         inputs = self._prepare_inputs(inputs)
         labels = inputs.get("labels")
@@ -130,6 +127,22 @@ class MarginalCRFTrainer(CRFTrainer):
         predictions = torch.cat([log_marginals, viterbi], dim=-1)
 
         return loss, predictions.detach(), labels.detach() if labels is not None else None
+
+
+def tags_to_logits(tags: torch.Tensor, num_labels: int) -> torch.Tensor:
+    """
+    Re-encode decoded tags as one-hot logits over a last axis of `num_labels`.
+
+    Decoding returns tag ids, but the evaluation stack reads `argmax` over logits.
+    Rebuilding that shape here keeps CRF and non-CRF models on one metrics path. Any
+    shape of `tags` works — `[batch, length]`, or `[batch, length, heads]` for a
+    multihead CRF; a position off the chain reads as tag 0, and no reader uses it.
+    """
+    logits = torch.full(
+        (*tags.shape, num_labels), -DECISION_LOGIT, dtype=torch.float32, device=tags.device
+    )
+
+    return logits.scatter_(-1, tags.clamp_min(0).unsqueeze(-1), DECISION_LOGIT)
 
 
 def resolve_trainer_class(model: nn.Module) -> type[Trainer]:
@@ -183,8 +196,9 @@ def train(
     `model_encoding` is written beside the saved weights as `encoding.json`, so
     the saved model says how its input was windowed and how it was built. Build
     one with `lab.ner.training.model_encoding`; without it a saved directory
-    cannot be loaded by `lab.ner.inference` — and a CRF model, which the
-    Trainer saves as a bare state dict, cannot be rebuilt at all.
+    cannot be loaded by `lab.ner.inference`. A transformers model is saved with
+    `save_pretrained` — the CRF's network code included — so the directory can be
+    published as it is, but for a README.
     """
     validate_rows(train_rows, "train_rows")
     validate_rows(validation_rows, "validation_rows")

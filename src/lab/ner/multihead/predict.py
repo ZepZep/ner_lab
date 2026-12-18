@@ -48,6 +48,7 @@ def predict_multihead(
     include_confusion: bool = False,
     strategy: str | WindowStrategy | None = None,
     pad_to_multiple_of: int | None = 8,
+    use_remote_code: bool = False,
 ) -> InferenceResult:
     """
     Predict entities of every head's type with the multihead model in `model_dir`.
@@ -62,11 +63,16 @@ def predict_multihead(
     `min_score` drops predicted entities below a mean token probability: the softmax of
     the heads' logits, or for a multihead CRF its forward-backward marginals, each head's
     tags then being its Viterbi path (D161).
+    `use_remote_code` runs the network code saved beside the weights rather than the
+    installed one, for a model an older `lab` trained; see
+    `lab.ner.inference.load_model`.
     """
     output_dir = Path(output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    model, tokenizer, description = load_multihead_model(model_dir, device=device)
+    model, tokenizer, description = load_multihead_model(
+        model_dir, device=device, use_remote_code=use_remote_code
+    )
     encoder = multihead_encoder_from_description(
         description["encoding"], tokenizer, strategy=strategy
     )
@@ -141,6 +147,7 @@ def predict_multihead(
         "n_windows": int(len(rows)),
         "n_predicted_entities": int(len(spans)),
         "min_score": float(min_score),
+        "use_remote_code": use_remote_code,
         "scored_against_gold": metrics is not None,
         "reference": None if reference is None else str(Path(reference).resolve()),
     }

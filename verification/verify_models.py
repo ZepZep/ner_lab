@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from _harness import Checks, run
 
-from lab.ner.models.bio import (
+from lab.ner.models.lab_ner.bio import (
     bio_constraint_masks,
     bio_entity,
     is_inside_label,

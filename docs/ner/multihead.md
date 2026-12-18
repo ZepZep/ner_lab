@@ -82,22 +82,25 @@ catalogue written out in full.
 
 ## The saved model
 
-`save_model=True` writes the weights, the tokenizer and an `encoding.json` holding the head
-catalogue in order, the windowing, the architecture (`multihead` or `multihead_crf`, with a
-CRF's `constrain_transitions`), the dropout, and the backbone's full configuration under
-`backbone_config`; `load_multihead_model` builds the class the architecture names. The saved directory therefore rebuilds the model without the base
-model it was trained from: the backbone is built from that configuration with no
-pretrained weights and the fine-tuned weights are loaded over it. A digest of the head
-catalogue travels in the weights, so a directory whose `encoding.json` lists the heads in a
-different order than the weights were trained under refuses to load.
+`save_model=True` writes a standard transformers model folder (D175): `config.json`, which
+names the model type (`lab_ner_multihead` or `lab_ner_multihead_crf`) and holds the head
+catalogue in order as `entity_labels`, the dropout, a CRF's `constrain_transitions` and the
+backbone's full configuration; the weights; the tokenizer; and the network code, so it loads
+without `lab` too (see [publishing.md](publishing.md)). Beside them, `encoding.json` holds the
+windowing `lab` reads, and records the same architecture settings as before (D180).
+`load_multihead_model` loads it with `AutoModelForTokenClassification`, and takes
+`use_remote_code`, as `predict_multihead` does (D178). The folder rebuilds the model without
+the base model it was trained from.
 
 ## In code
 
 ```python
 from lab.ner.multihead import (
     MultiHeadEncoder,                  # corpus -> rows labelled [position][head]
-    MultiHeadForTokenClassification,   # the model
-    MultiHeadCRFForTokenClassification,  # the model with a CRF chain per head
+    build_multihead_model,             # a model to train, over a pretrained encoder
+    build_multihead_crf_model,         # the same, with a CRF chain per head
+    LabNerMultiHeadForTokenClassification,     # the model class
+    LabNerMultiHeadCRFForTokenClassification,  # the CRF model class
     build_multihead_compute_metrics,   # train(compute_metrics=...)
     evaluate_multihead_predictions,    # score logits against encoded rows
     score_heads,                       # score span tables per head, micro and macro

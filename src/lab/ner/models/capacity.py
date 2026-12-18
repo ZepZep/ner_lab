@@ -57,7 +57,8 @@ def check_max_length(
         with torch.no_grad():
             model(input_ids=input_ids, attention_mask=torch.ones_like(input_ids))
     except (IndexError, RuntimeError) as error:
-        limit = getattr(getattr(model, "config", None), "max_position_embeddings", None)
+        config = getattr(model, "config", None)
+        limit = getattr(getattr(config, "backbone_config", config), "max_position_embeddings", None)
 
         raise ValueError(
             f"{base_model} cannot take sequences of max_length={max_length}: a forward pass "

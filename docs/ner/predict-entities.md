@@ -29,6 +29,7 @@ result.summary()    # "412 entities from 96 windows | strict P/R/F1 = 0.81/0.78/
 | `include_confusion` | `False` | Add the token confusion matrix to the metrics. |
 | `strategy` | `None` | Only needed when the model was trained with a callable window strategy, which `encoding.json` cannot name. |
 | `pad_to_multiple_of` | `8` | Pad batches to a multiple of this. |
+| `use_remote_code` | `False` | Run the network code saved beside the weights instead of the code installed with `lab`, for a model an older `lab` trained. This runs Python that came with the model folder, so only use it for a model you trust. Windowing and span decoding stay this `lab`'s. Recorded in the manifest. |
 
 **Returns** an `InferenceResult` with `spans`, `metrics`, `manifest` and `paths`.
 
@@ -37,9 +38,9 @@ result.summary()    # "412 entities from 96 windows | strict P/R/F1 = 0.81/0.78/
 Nothing about the windowing is a parameter here. A model saved by
 `train_model(save_model=True)` carries an `encoding.json` beside its weights holding the base
 model, architecture and the whole windowing configuration, so inference windows its input
-exactly as training did and cannot silently disagree with it. That file is also what makes a
-CRF model loadable at all: `CRFForTokenClassification` is not a `PreTrainedModel`, so the
-Trainer saves it as a bare state dict with no `config.json` to rebuild it from.
+exactly as training did and cannot silently disagree with it. The network itself loads from
+the folder's `config.json` and weights, as any transformers model does (D175); see
+[publishing.md](publishing.md) for using a saved model without `lab`.
 
 ## Scoring
 

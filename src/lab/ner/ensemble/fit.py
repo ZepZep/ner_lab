@@ -92,6 +92,7 @@ def fit_ensemble(
     batch_size: int = 16,
     device: str = "auto",
     pad_to_multiple_of: int | None = 8,
+    use_remote_code: bool = False,
 ) -> EnsembleFit:
     """
     Fit an ensemble of saved models and write it to `output_dir`.
@@ -121,7 +122,9 @@ def fit_ensemble(
     `ensemble.json` is what `predict_ensemble` reads: the method, the threshold,
     and each member's path, weight and weights' digest. `ensemble_manifest.json`
     records how it was fitted, `ensemble_trials.parquet` every trial of a search,
-    and `ensemble_metrics.json` the validation scores.
+    and `ensemble_metrics.json` the validation scores. `use_remote_code` runs every
+    member on the network code saved beside its weights; see
+    `lab.ner.inference.load_model`.
     """
     votes = _resolve_votes(method, votes)
     tuned = _check_tuning(method, tune_threshold, validation)
@@ -156,6 +159,7 @@ def fit_ensemble(
             batch_size=batch_size,
             device=device,
             pad_to_multiple_of=pad_to_multiple_of,
+            use_remote_code=use_remote_code,
         )
         word_votes = align_votes(tables)
         scoring = {
@@ -220,6 +224,7 @@ def fit_ensemble(
         "search": _describe_search(method, tuned, n_trials, metric, random_state),
         "min_overlap_percentage": float(min_overlap_percentage),
         "device": str(resolve_device(device)),
+        "use_remote_code": use_remote_code,
         "duration_sec": round(time.perf_counter() - started, 3),
     }
     paths["ensemble_manifest"] = write_manifest(manifest, output_dir / ENSEMBLE_MANIFEST_FILENAME)
