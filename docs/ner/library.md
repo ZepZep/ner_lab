@@ -64,6 +64,7 @@ Encoder(
     min_sentence_tokens=4,
     documents_per_batch=500,
     require_target_label=True,
+    workers=None,
 )
 ```
 
@@ -77,8 +78,9 @@ Encoder(
 | `strategy` | `"greedy"` | `"greedy"`, `"context"`, or a callable `(sentence_ranges, tokens, entities, text, max_content_length) -> windows`. |
 | `context_tokens` | `None` | Flanking context tokens per window. Required with, and only valid with, `strategy="context"`. |
 | `min_sentence_tokens` | `4` | Sentences shorter than this are merged into their neighbour. |
-| `documents_per_batch` | `500` | Batch size for `encode_parquet`, which streams so a large corpus is never fully loaded. |
+| `documents_per_batch` | `500` | Batch size in which `encode_parquet` reads the corpus parquet. The encoded rows are returned in one frame, so they are all held in memory either way. |
 | `require_target_label` | `True` | Reject a corpus in which `target_label` never occurs — for training, a typo would otherwise produce silently all-`O` rows. Inference turns it off, since unannotated documents legitimately carry no entity. |
+| `workers` | `None` | Processes that encode documents in parallel: every CPU this process may use when `None`, `1` to encode in this process. The rows are the same either way; in parallel, every document's text is queued to the workers at once, and where workers are spawned (macOS, Windows) the encoder must pickle, so a custom `strategy` cannot be a lambda. |
 
 Methods:
 
