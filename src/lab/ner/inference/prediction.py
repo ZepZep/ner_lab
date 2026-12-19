@@ -67,7 +67,6 @@ def predict_logits(
                 temporary_dir,
                 per_device_eval_batch_size=batch_size,
                 use_cpu=on_cpu,
-                fp16=not on_cpu,
             ),
             trainer_class,
             collator,
