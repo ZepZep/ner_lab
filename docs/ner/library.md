@@ -175,9 +175,9 @@ The defaults:
 | `per_device_train_batch_size` | `16` | | `metric_for_best_model` | `span_strict_f1` |
 | `per_device_eval_batch_size` | `16` | | `greater_is_better` | `True` |
 | `gradient_accumulation_steps` | `1` | | `seed` | `42` |
-| `weight_decay` | `0.01` | | `optim` | `adamw_torch` |
+| `weight_decay` | `0.01` | | `optim` | `adamw_torch_fused` |
 | `max_grad_norm` | `1.0` | | `report_to` | `none` |
-| `lr_scheduler_type` | `linear` | | `dataloader_num_workers` | `0` |
+| `lr_scheduler_type` | `linear` | | `dataloader_num_workers` | `2` |
 | `logging_strategy` / `eval_strategy` / `save_strategy` | `epoch` | | `ddp_find_unused_parameters` | `False` |
 
 `metric_for_best_model` defaults to `span_strict_f1`, which requires the `compute_metrics`
